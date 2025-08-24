@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useCallback, useTransition } from 'react';
+import { useState, useMemo, useCallback, useTransition, useEffect } from 'react';
 import type { Game, Team, Pool, SfResult, FinalResult, PoolAssignments, GameResults, GameState } from '@/types';
 import { GAMES, TEAMS, POINTS, SF_RESULTS, FINAL_RESULTS } from '@/lib/constants';
 import { getGameInsights } from '@/ai/flows/game-insights';
@@ -38,14 +38,36 @@ const initialGameResults: GameResults = GAMES.reduce((acc, game) => {
 const ADMIN_PASSWORD = 'admin'; // Hardcoded password
 
 export function LeagueDashboard() {
-  const [poolAssignments, setPoolAssignments] = useState<PoolAssignments>(initialPoolAssignments);
-  const [gameResults, setGameResults] = useState<GameResults>(initialGameResults);
+  const [poolAssignments, setPoolAssignments] = useState<PoolAssignments>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('poolAssignments');
+      return saved ? JSON.parse(saved) : initialPoolAssignments;
+    }
+    return initialPoolAssignments;
+  });
+
+  const [gameResults, setGameResults] = useState<GameResults>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('gameResults');
+      return saved ? JSON.parse(saved) : initialGameResults;
+    }
+    return initialGameResults;
+  });
+
   const [selectedGameForPools, setSelectedGameForPools] = useState<Game>(GAMES[0]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
+
+  useEffect(() => {
+    localStorage.setItem('poolAssignments', JSON.stringify(poolAssignments));
+  }, [poolAssignments]);
+
+  useEffect(() => {
+    localStorage.setItem('gameResults', JSON.stringify(gameResults));
+  }, [gameResults]);
 
   const handlePoolChange = useCallback((game: Game, team: Team, pool: Pool) => {
     setPoolAssignments(prev => ({
@@ -491,5 +513,3 @@ function AiInsightsDashboard({ gameResults }: { gameResults: GameResults }) {
     </Card>
   );
 }
-
-    
