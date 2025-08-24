@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useCallback, useTransition } from 'react';
@@ -12,8 +13,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Icons } from '@/components/icons';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Lightbulb } from 'lucide-react';
+import { Lightbulb, Edit, Save, Shield } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
+import { Switch } from './ui/switch';
+import { Label } from './ui/label';
 
 const initialPoolAssignments: PoolAssignments = GAMES.reduce((acc, game) => {
   acc[game] = TEAMS.reduce((teamAcc, team) => {
@@ -35,6 +38,8 @@ export function LeagueDashboard() {
   const [poolAssignments, setPoolAssignments] = useState<PoolAssignments>(initialPoolAssignments);
   const [gameResults, setGameResults] = useState<GameResults>(initialGameResults);
   const [selectedGameForPools, setSelectedGameForPools] = useState<Game>(GAMES[0]);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
 
   const handlePoolChange = useCallback((game: Game, team: Team, pool: Pool) => {
     setPoolAssignments(prev => ({
@@ -75,11 +80,31 @@ export function LeagueDashboard() {
 
   return (
     <div className="space-y-8">
-      <header className="text-center">
-        <h1 className="text-3xl md:text-4xl font-bold text-primary tracking-tight">
-          CTO-DT-SPORTS-LEAGUE
-        </h1>
-        <p className="text-muted-foreground mt-2">Welcome to the League Standings Central</p>
+      <header className="flex justify-between items-center">
+        <div className="text-left">
+          <h1 className="text-3xl md:text-4xl font-bold text-primary tracking-tight">
+            CTO-DT-SPORTS-LEAGUE
+          </h1>
+          <p className="text-muted-foreground mt-2">Welcome to the League Standings Central</p>
+        </div>
+        <Card className="p-4">
+          <div className="flex items-center space-x-2 mb-4">
+            <Shield className="h-5 w-5" />
+            <Label htmlFor="admin-mode">Admin Mode</Label>
+            <Switch id="admin-mode" checked={isAdmin} onCheckedChange={setIsAdmin} />
+          </div>
+          <div className="flex gap-2">
+            {!isEditMode ? (
+              <Button onClick={() => setIsEditMode(true)} disabled={!isAdmin}>
+                <Edit className="mr-2 h-4 w-4" /> Edit
+              </Button>
+            ) : (
+              <Button onClick={() => setIsEditMode(false)}>
+                <Save className="mr-2 h-4 w-4" /> Save
+              </Button>
+            )}
+          </div>
+        </Card>
       </header>
 
       <PoolAssignment
@@ -87,6 +112,7 @@ export function LeagueDashboard() {
         onGameChange={setSelectedGameForPools}
         assignments={poolAssignments[selectedGameForPools]}
         onPoolChange={(team, pool) => handlePoolChange(selectedGameForPools, team, pool)}
+        isEditMode={isEditMode}
       />
 
       <Tabs defaultValue={GAMES[0]}>
@@ -105,6 +131,7 @@ export function LeagueDashboard() {
               results={gameResults[game]}
               onSfChange={handleSfChange}
               onFinalChange={handleFinalChange}
+              isEditMode={isEditMode}
             />
           </TabsContent>
         ))}
@@ -126,11 +153,13 @@ function PoolAssignment({
   onGameChange,
   assignments,
   onPoolChange,
+  isEditMode,
 }: {
   selectedGame: Game;
   onGameChange: (game: Game) => void;
   assignments: Record<Team, Pool>;
   onPoolChange: (team: Team, pool: Pool) => void;
+  isEditMode: boolean;
 }) {
   return (
     <Card>
@@ -139,7 +168,7 @@ function PoolAssignment({
         <CardDescription>Select a game and assign teams to Pool A or Pool B.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Select value={selectedGame} onValueChange={(value) => onGameChange(value as Game)}>
+        <Select value={selectedGame} onValueChange={(value) => onGameChange(value as Game)} disabled={isEditMode}>
           <SelectTrigger className="w-full md:w-[280px]">
             <SelectValue placeholder="Select a game" />
           </SelectTrigger>
@@ -153,7 +182,7 @@ function PoolAssignment({
           {TEAMS.map(team => (
             <div key={team} className="space-y-2">
               <label className="font-medium">{team}</label>
-              <Select value={assignments[team] || ''} onValueChange={(value) => onPoolChange(team, value as Pool)}>
+              <Select value={assignments[team] || ''} onValueChange={(value) => onPoolChange(team, value as Pool)} disabled={!isEditMode}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Pool" />
                 </SelectTrigger>
@@ -175,11 +204,13 @@ function GameDashboard({
   results,
   onSfChange,
   onFinalChange,
+  isEditMode,
 }: {
   game: Game;
   results: Record<Team, GameState>;
   onSfChange: (game: Game, team: Team, result: SfResult) => void;
   onFinalChange: (game: Game, team: Team, result: FinalResult) => void;
+  isEditMode: boolean;
 }) {
   const sortedTeams = useMemo(() => {
     return [...TEAMS].sort((a, b) => {
@@ -222,7 +253,7 @@ function GameDashboard({
                   <TableCell className="font-medium">{team}</TableCell>
                   <TableCell>{teamResult.pool || 'N/A'}</TableCell>
                   <TableCell>
-                    <Select value={teamResult.sf || ''} onValueChange={(value) => onSfChange(game, team, value as SfResult)}>
+                    <Select value={teamResult.sf || ''} onValueChange={(value) => onSfChange(game, team, value as SfResult)} disabled={!isEditMode}>
                       <SelectTrigger className="w-[150px]">
                         <SelectValue placeholder="SF Result" />
                       </SelectTrigger>
@@ -235,7 +266,7 @@ function GameDashboard({
                     <Select
                       value={teamResult.final || ''}
                       onValueChange={(value) => onFinalChange(game, team, value as FinalResult)}
-                      disabled={teamResult.sf === 'Eliminated'}
+                      disabled={teamResult.sf === 'Eliminated' || !isEditMode}
                     >
                       <SelectTrigger className="w-[150px]">
                         <SelectValue placeholder="Final Result" />
