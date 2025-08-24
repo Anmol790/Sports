@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Icons } from '@/components/icons';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Lightbulb, Edit, Save, Shield, LogIn, LogOut } from 'lucide-react';
+import { Lightbulb, Edit, Save, Shield, LogIn, LogOut, Download } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
@@ -367,11 +367,39 @@ function FinalLeaderboard({ gameResults }: { gameResults: GameResults }) {
     return finalRanks;
   }, [gameResults]);
 
+  const handleExportCsv = () => {
+    const headers = ['Rank', 'Team', ...GAMES, 'Total Points'];
+    const rows = rankedTeams.map(team => [
+      team.rank,
+      team.team,
+      ...GAMES.map(game => gameResults[game][team.team].points),
+      team.totalPoints,
+    ]);
+
+    let csvContent = "data:text/csv;charset=utf-8," 
+      + headers.join(",") + "\n" 
+      + rows.map(e => e.join(",")).join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "leaderboard.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Final Leaderboard</CardTitle>
-        <CardDescription>Overall standings based on cumulative points from all games.</CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>Final Leaderboard</CardTitle>
+          <CardDescription>Overall standings based on cumulative points from all games.</CardDescription>
+        </div>
+        <Button onClick={handleExportCsv}>
+          <Download className="mr-2 h-4 w-4" />
+          Export to CSV
+        </Button>
       </CardHeader>
       <CardContent>
         <Table>
@@ -463,3 +491,5 @@ function AiInsightsDashboard({ gameResults }: { gameResults: GameResults }) {
     </Card>
   );
 }
+
+    
