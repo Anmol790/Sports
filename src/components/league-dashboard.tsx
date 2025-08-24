@@ -13,10 +13,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Icons } from '@/components/icons';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Lightbulb, Edit, Save, Shield } from 'lucide-react';
+import { Lightbulb, Edit, Save, Shield, LogIn, LogOut } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
-import { Switch } from './ui/switch';
 import { Label } from './ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Input } from './ui/input';
 
 const initialPoolAssignments: PoolAssignments = GAMES.reduce((acc, game) => {
   acc[game] = TEAMS.reduce((teamAcc, team) => {
@@ -34,12 +35,17 @@ const initialGameResults: GameResults = GAMES.reduce((acc, game) => {
   return acc;
 }, {} as GameResults);
 
+const ADMIN_PASSWORD = 'admin'; // Hardcoded password
+
 export function LeagueDashboard() {
   const [poolAssignments, setPoolAssignments] = useState<PoolAssignments>(initialPoolAssignments);
   const [gameResults, setGameResults] = useState<GameResults>(initialGameResults);
   const [selectedGameForPools, setSelectedGameForPools] = useState<Game>(GAMES[0]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
 
   const handlePoolChange = useCallback((game: Game, team: Team, pool: Pool) => {
     setPoolAssignments(prev => ({
@@ -77,6 +83,22 @@ export function LeagueDashboard() {
       },
     }));
   }, []);
+  
+  const handleAdminLogin = () => {
+    if (password === ADMIN_PASSWORD) {
+      setIsAdmin(true);
+      setIsAuthDialogOpen(false);
+      setPassword('');
+      setAuthError('');
+    } else {
+      setAuthError('Incorrect password. Please try again.');
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdmin(false);
+    setIsEditMode(false);
+  };
 
   return (
     <div className="space-y-8">
@@ -90,10 +112,43 @@ export function LeagueDashboard() {
         <Card className="p-4">
           <div className="flex items-center space-x-2 mb-4">
             <Shield className="h-5 w-5" />
-            <Label htmlFor="admin-mode">Admin Mode</Label>
-            <Switch id="admin-mode" checked={isAdmin} onCheckedChange={setIsAdmin} />
+            <Label>Admin Mode</Label>
           </div>
           <div className="flex gap-2">
+            {!isAdmin ? (
+               <Dialog open={isAuthDialogOpen} onOpenChange={setIsAuthDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <LogIn className="mr-2 h-4 w-4" /> Admin Login
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Admin Authentication</DialogTitle>
+                    <DialogDescription>
+                      Enter the password to access admin controls.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input 
+                      id="password" 
+                      type="password" 
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleAdminLogin()}
+                    />
+                    {authError && <p className="text-sm text-destructive">{authError}</p>}
+                  </div>
+                  <Button onClick={handleAdminLogin}>Login</Button>
+                </DialogContent>
+              </Dialog>
+            ) : (
+              <Button onClick={handleAdminLogout} variant="outline">
+                <LogOut className="mr-2 h-4 w-4" /> Logout
+              </Button>
+            )}
+
             {!isEditMode ? (
               <Button onClick={() => setIsEditMode(true)} disabled={!isAdmin}>
                 <Edit className="mr-2 h-4 w-4" /> Edit
